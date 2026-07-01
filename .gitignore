@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+.pytest_cache/
+logs/*
+!logs/.gitkeep
+state/
+launchagents/
