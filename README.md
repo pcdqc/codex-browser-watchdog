@@ -68,6 +68,10 @@ Process cleanup requires automation evidence:
 Always excluded:
 
 - normal `/Applications/Google Chrome.app` user profiles without automation args
+- AMaster fixed validation Chrome profiles under
+  `~/.amaster-browser-profiles/session-a-cdb`,
+  `~/.amaster-browser-profiles/session-c-cdc`, and
+  `~/.amaster-browser-profiles/session-b-local`
 - `/Applications/Codex.app`
 - Codex renderer/service/helper processes
 - `codex app-server`
@@ -112,6 +116,26 @@ repository checkout so agents can inspect all artifacts in one place:
 ```
 
 The log rotates at 5 MB and keeps three backups.
+
+## AMaster Fixed Browser Validation
+
+When AMaster A/B/C validation uses fixed Chrome instances, attach with
+Playwright over CDP instead of creating new browser state:
+
+```bash
+open -na "Google Chrome" --args --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-a-cdb --remote-debugging-port=9226 --new-window http://120.48.95.161:3100/CDB/issues
+open -na "Google Chrome" --args --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-c-cdc --remote-debugging-port=9229 --new-window http://120.48.95.161:3100/CDC/issues
+open -na "Google Chrome" --args --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-b-local --remote-debugging-port=9231 --new-window http://127.0.0.1:3101/B/issues
+npm install
+npm run verify:amaster-cdp
+npm run verify:amaster-cdp:remote
+```
+
+The verification script is read-only. It connects to ports `9226`, `9229`, and
+`9231`, lists current pages, and fails when the expected lane URL is not found.
+These fixed profiles are excluded from watchdog cleanup even though they use
+`--remote-debugging-port`. Use `verify:amaster-cdp:remote` when only A/C remote
+evidence is required and the local B server is not running.
 
 ## Agent Acceptance Checklist
 

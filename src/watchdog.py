@@ -91,6 +91,12 @@ PROFILE_NAME_PATTERNS = (
     "mcp-chrome-",
 )
 
+AMASTER_FIXED_VALIDATION_PROFILE_PATTERNS = (
+    ".amaster-browser-profiles/session-a-cdb",
+    ".amaster-browser-profiles/session-c-cdc",
+    ".amaster-browser-profiles/session-b-local",
+)
+
 
 @dataclass
 class ProcessInfo:
@@ -312,6 +318,8 @@ def classify_process(
     exclusion_reasons = match_exclusion_reasons(command)
     if is_normal_user_chrome(command):
         exclusion_reasons.append("normal_user_chrome_profile")
+    if is_amaster_fixed_validation_chrome(command):
+        exclusion_reasons.append("amaster_fixed_validation_profile")
     if exclusion_reasons:
         return Classification("excluded", unique(exclusion_reasons))
 
@@ -365,6 +373,14 @@ def is_normal_user_chrome(command: str) -> bool:
         "/Applications/Google Chrome.app" in command
         and not match_automation_reasons(command)
         and "Google Chrome for Testing" not in command
+    )
+
+
+def is_amaster_fixed_validation_chrome(command: str) -> bool:
+    return (
+        "/Applications/Google Chrome.app" in command
+        and "--remote-debugging-port=" in command
+        and any(pattern in command for pattern in AMASTER_FIXED_VALIDATION_PROFILE_PATTERNS)
     )
 
 

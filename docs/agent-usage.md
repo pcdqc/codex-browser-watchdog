@@ -52,6 +52,14 @@ launchctl bootstrap "gui/$(id -u)" "$(pwd)/launchagents/com.johnsig.codex-browse
 launchctl bootstrap "gui/$(id -u)" "$(pwd)/launchagents/com.johnsig.codex-browser-watchdog.stale-cleanup.plist"
 ```
 
+Verify AMaster fixed Chrome instances:
+
+```bash
+npm install
+npm run verify:amaster-cdp
+npm run verify:amaster-cdp:remote
+```
+
 Check launchd:
 
 ```bash
@@ -85,6 +93,19 @@ Meanings:
 - `observe`: automation signature matched, but the process still has an active
   parent or is otherwise not safe for immediate cleanup.
 - `excluded`: not an automation target, or explicitly protected.
+
+AMaster fixed validation Chrome instances are protected exclusions when their
+command line contains one of:
+
+- `.amaster-browser-profiles/session-a-cdb`
+- `.amaster-browser-profiles/session-c-cdc`
+- `.amaster-browser-profiles/session-b-local`
+
+Agents should attach to these instances with Playwright CDP ports `9226`,
+`9229`, and `9231` for read-only page evidence. Do not classify a CDP
+attachment/profile mismatch as product failure; report it as browser attachment
+mismatch and verify the profile, account, company, and URL lane first. Use
+`verify:amaster-cdp:remote` for A/C-only evidence when local B is not running.
 
 Termination fallback:
 

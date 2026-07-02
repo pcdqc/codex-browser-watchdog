@@ -83,6 +83,27 @@ class WatchdogProcessTests(unittest.TestCase):
         self.assertIn("active_parent_codex", classification.reasons)
         self.assertFalse(watchdog.is_killable_stale_candidate(proc, classification))
 
+    def test_excludes_amaster_fixed_validation_chrome_profiles(self):
+        commands = [
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-a-cdb --remote-debugging-port=9226 --new-window http://120.48.95.161:3100/CDB/issues",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-c-cdc --remote-debugging-port=9229 --new-window http://120.48.95.161:3100/CDC/issues",
+            "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome --user-data-dir=/Users/johnsig/.amaster-browser-profiles/session-b-local --remote-debugging-port=9231 --new-window http://127.0.0.1:3101/B/issues",
+        ]
+
+        for idx, command in enumerate(commands):
+            with self.subTest(command=command):
+                proc = watchdog.ProcessInfo(
+                    pid=400 + idx,
+                    ppid=1,
+                    pcpu=30,
+                    start_time=dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=6),
+                    command=command,
+                )
+                classification = watchdog.classify_process(proc)
+                self.assertEqual(classification.kind, "excluded")
+                self.assertIn("amaster_fixed_validation_profile", classification.reasons)
+                self.assertFalse(watchdog.is_killable_stale_candidate(proc, classification))
+
 
 class StateAndCpuGuardTests(unittest.TestCase):
     def test_three_hourly_high_cpu_samples_trigger_emergency(self):

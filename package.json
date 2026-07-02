@@ -1,0 +1,13 @@
+{
+  "name": "codex-browser-watchdog",
+  "version": "0.1.0",
+  "private": false,
+  "type": "module",
+  "scripts": {
+    "verify:amaster-cdp": "node scripts/verify-amaster-cdp.mjs",
+    "verify:amaster-cdp:remote": "node scripts/verify-amaster-cdp.mjs --lanes=A,C"
+  },
+  "dependencies": {
+    "playwright-core": "^1.61.0"
+  }
+}
