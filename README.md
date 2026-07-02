@@ -41,7 +41,7 @@ python3 src/watchdog.py uninstall
 
 The watchdog has two launchd jobs:
 
-- `cpu-guard`: runs every 10 minutes, samples `top -l 2 -s 1`, keeps only the
+- `cpu-guard`: runs every 1 hour, samples `top -l 2 -s 1`, keeps only the
   second frame, and requires three consecutive high-CPU samples before cleanup.
 - `cleanup-stale`: runs every 6 hours and removes clearly stale orphaned
   automation browser processes and safe temporary profile directories.
@@ -77,7 +77,11 @@ Always excluded:
 
 Stale process cleanup is killable only when the process is an automation
 candidate and `ppid == 1`. Active children of Codex, Codex app-server, or
-SkyComputerUseClient are observe-only.
+SkyComputerUseClient are observe-only. When a PID is killable, the watchdog
+re-reads PID identity before sending `SIGTERM`, waits 15 seconds, then sends
+`SIGKILL` only if PID, start time, and argv still match. Each run is capped at
+20 process cleanups and 20 profile cleanups, and a successful emergency cleanup
+starts a 30 minute cooldown.
 
 Profile cleanup requires realpath containment in an allowed temp root and an
 automation profile name. It refuses normal Chrome profile roots and refuses
@@ -88,7 +92,7 @@ profiles referenced by a running process.
 macOS reports per-process CPU with one logical CPU as `100%`. A renderer at
 `120%` is using about 1.2 logical CPUs.
 
-Emergency cleanup requires three recent samples where:
+Emergency cleanup requires three consecutive hourly samples where:
 
 - system CPU used is at least `95%`, and
 - candidate total CPU is at least `300%` or candidate max CPU is at least `80%`.

@@ -85,18 +85,18 @@ class WatchdogProcessTests(unittest.TestCase):
 
 
 class StateAndCpuGuardTests(unittest.TestCase):
-    def test_three_consecutive_high_cpu_samples_trigger_emergency(self):
-        now = dt.datetime(2026, 7, 1, 12, 30, tzinfo=dt.timezone.utc)
+    def test_three_hourly_high_cpu_samples_trigger_emergency(self):
+        now = dt.datetime(2026, 7, 1, 12, 0, tzinfo=dt.timezone.utc)
         samples = [
             watchdog.CpuSample(
-                ts=now - dt.timedelta(minutes=20),
+                ts=now - dt.timedelta(hours=2),
                 system_used_pct=96,
                 candidate_total_pcpu=301,
                 candidate_max_pcpu=70,
                 candidate_pids=[1],
             ),
             watchdog.CpuSample(
-                ts=now - dt.timedelta(minutes=10),
+                ts=now - dt.timedelta(hours=1),
                 system_used_pct=98,
                 candidate_total_pcpu=100,
                 candidate_max_pcpu=82,
@@ -112,6 +112,16 @@ class StateAndCpuGuardTests(unittest.TestCase):
         ]
 
         self.assertTrue(watchdog.should_enter_emergency(samples, now=now))
+
+    def test_hourly_cpu_samples_expire_when_newest_sample_is_too_old(self):
+        now = dt.datetime(2026, 7, 1, 15, 0, tzinfo=dt.timezone.utc)
+        samples = [
+            watchdog.CpuSample(now - dt.timedelta(hours=4), 96, 301, 70, [1]),
+            watchdog.CpuSample(now - dt.timedelta(hours=3), 98, 100, 82, [2]),
+            watchdog.CpuSample(now - dt.timedelta(hours=2), 97, 310, 90, [3]),
+        ]
+
+        self.assertFalse(watchdog.should_enter_emergency(samples, now=now))
 
     def test_two_high_cpu_samples_do_not_trigger_emergency(self):
         now = dt.datetime(2026, 7, 1, 12, 20, tzinfo=dt.timezone.utc)
@@ -256,6 +266,22 @@ class CommandTests(unittest.TestCase):
 
         self.assertIn("CPU usage", output)
         self.assertIn("\ufffd", output)
+
+    def test_install_writes_hourly_cpu_guard_launch_agent(self):
+        with tempfile.TemporaryDirectory() as td:
+            launch_dir = Path(td)
+
+            with (
+                mock.patch("src.watchdog.DEFAULT_LAUNCH_AGENT_DIR", launch_dir),
+                mock.patch("src.watchdog.ensure_dirs"),
+                mock.patch("src.watchdog.resolve_python", return_value="/usr/bin/python3"),
+                mock.patch("src.watchdog.write_launch_agent") as write_launch_agent,
+                mock.patch("builtins.print"),
+            ):
+                watchdog.install()
+
+        self.assertEqual(write_launch_agent.call_args_list[0].args[3], 3600)
+        self.assertEqual(write_launch_agent.call_args_list[1].args[3], 21600)
 
     def test_scan_dry_run_outputs_candidate_and_excluded_lines(self):
         now = dt.datetime.now(dt.timezone.utc)

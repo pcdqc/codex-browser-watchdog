@@ -32,6 +32,8 @@ STATE_PATH = DEFAULT_APP_DIR / "state.json"
 LOG_PATH = DEFAULT_LOG_DIR / "watchdog.log"
 
 CPU_SAMPLE_KEEP = 12
+CPU_GUARD_INTERVAL_SECONDS = 3600
+STALE_CLEANUP_INTERVAL_SECONDS = 21600
 ACTION_KEEP = 50
 ACTION_MAX_AGE = dt.timedelta(days=7)
 COOLDOWN = dt.timedelta(minutes=30)
@@ -39,7 +41,9 @@ COOLDOWN = dt.timedelta(minutes=30)
 SYSTEM_CPU_THRESHOLD = 95.0
 CANDIDATE_TOTAL_CPU_THRESHOLD = 300.0
 CANDIDATE_MAX_CPU_THRESHOLD = 80.0
-CPU_SAMPLE_MAX_GAP = dt.timedelta(minutes=15)
+CPU_SAMPLE_MAX_GAP = dt.timedelta(
+    seconds=int(CPU_GUARD_INTERVAL_SECONDS * 1.25)
+)
 
 MAX_PID_CLEANUPS_PER_RUN = 20
 MAX_PROFILE_CLEANUPS_PER_RUN = 20
@@ -457,7 +461,7 @@ def should_enter_emergency(
     if len(samples) < 3:
         return False
     recent = list(samples)[-3:]
-    if any(current_time - sample.ts > dt.timedelta(minutes=35) for sample in recent):
+    if current_time - recent[-1].ts > CPU_SAMPLE_MAX_GAP:
         return False
     gaps = [recent[idx + 1].ts - recent[idx].ts for idx in range(2)]
     if any(gap <= dt.timedelta(0) or gap > CPU_SAMPLE_MAX_GAP for gap in gaps):
@@ -773,13 +777,13 @@ def install() -> None:
         DEFAULT_LAUNCH_AGENT_DIR / f"{CPU_GUARD_LABEL}.plist",
         CPU_GUARD_LABEL,
         [python, str(script), "cpu-guard"],
-        600,
+        CPU_GUARD_INTERVAL_SECONDS,
     )
     write_launch_agent(
         DEFAULT_LAUNCH_AGENT_DIR / f"{STALE_CLEANUP_LABEL}.plist",
         STALE_CLEANUP_LABEL,
         [python, str(script), "cleanup-stale"],
-        21600,
+        STALE_CLEANUP_INTERVAL_SECONDS,
     )
     print(f"installed {CPU_GUARD_LABEL}")
     print(f"installed {STALE_CLEANUP_LABEL}")

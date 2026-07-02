@@ -12,6 +12,8 @@ Codex Browser Watchdog.
 5. Never treat ordinary Google Chrome user profiles as disposable.
 6. Re-run the full acceptance checklist before saying the watchdog is installed
    or working.
+7. Keep `cpu-guard` hourly unless the operator explicitly asks for a tighter
+   sampling interval.
 
 ## Commands
 
@@ -83,6 +85,15 @@ Meanings:
 - `observe`: automation signature matched, but the process still has an active
   parent or is otherwise not safe for immediate cleanup.
 - `excluded`: not an automation target, or explicitly protected.
+
+Termination fallback:
+
+- Re-read the exact PID immediately before `SIGTERM`.
+- Wait 15 seconds after `SIGTERM`.
+- Re-read the exact PID again before `SIGKILL`.
+- Send `SIGKILL` only when PID, start time, and argv still match.
+- Stop after 20 process cleanups and 20 profile cleanups in one run.
+- Start a 30 minute cooldown after emergency cleanup.
 
 ## State Semantics
 
